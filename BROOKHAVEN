@@ -1,0 +1,120 @@
+-- Limpiar menús anteriores para evitar errores
+for _, v in pairs(game.CoreGui:GetChildren()) do
+    if v.Name == "Rayfield" or v:FindFirstChild("Main") then
+        v:Destroy()
+    end
+end
+
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+   Name = "Brookhaven V3 | Delta Fix",
+   LoadingTitle = "Cargando Script...",
+   LoadingSubtitle = "por Gemini AI",
+   ConfigurationSaving = { Enabled = false }
+})
+
+-- PESTAÑA PRINCIPAL
+local MainTab = Window:CreateTab("Inicio", 4483362458)
+
+MainTab:CreateSlider({
+   Name = "Velocidad",
+   Range = {16, 300},
+   Increment = 1,
+   CurrentValue = 16,
+   Callback = function(Value)
+      if game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChild("Humanoid") then
+          game.Players.LocalPlayer.Character.Humanoid.WalkSpeed = Value
+      end
+   end,
+})
+
+local Noclip = false
+game:GetService("RunService").Stepped:Connect(function()
+    if Noclip and game.Players.LocalPlayer.Character then
+        for _, v in pairs(game.Players.LocalPlayer.Character:GetDescendants()) do
+            if v:IsA("BasePart") then v.CanCollide = false end
+        end
+    end
+end)
+
+MainTab:CreateToggle({
+   Name = "Noclip (Atravesar)",
+   CurrentValue = false,
+   Callback = function(Value) Noclip = Value end,
+})
+
+-- PESTAÑA DE VUELO
+local FlyTab = Window:CreateTab("Vuelo", 4483345906)
+local Flying = false
+local FlySpeed = 50
+
+FlyTab:CreateToggle({
+   Name = "Vuelo Pro",
+   CurrentValue = false,
+   Callback = function(Value)
+      Flying = Value
+      local char = game.Players.LocalPlayer.Character
+      if Flying and char and char:FindFirstChild("HumanoidRootPart") then
+          local T = char.HumanoidRootPart
+          local BG = Instance.new('BodyGyro', T)
+          local BV = Instance.new('BodyVelocity', T)
+          BG.P = 9e4
+          BG.maxTorque = Vector3.new(9e9, 9e9, 9e9)
+          BG.cframe = T.CFrame
+          BV.velocity = Vector3.new(0, 0.1, 0)
+          BV.maxForce = Vector3.new(9e9, 9e9, 9e9)
+          
+          task.spawn(function()
+              while Flying do
+                  char.Humanoid.PlatformStand = true
+                  local New = game.Workspace.CurrentCamera.CFrame:VectorToWorldSpace(Vector3.new(char.Humanoid.MoveDirection.X, 0, char.Humanoid.MoveDirection.Z) * FlySpeed)
+                  BV.velocity = Vector3.new(New.X, (game.Workspace.CurrentCamera.CFrame.LookVector.Y * char.Humanoid.MoveDirection.Z * FlySpeed), New.Z)
+                  BG.cframe = game.Workspace.CurrentCamera.CFrame
+                  task.wait()
+              end
+              BG:Destroy() BV:Destroy()
+              char.Humanoid.PlatformStand = false
+          end)
+      end
+   end,
+})
+
+-- PESTAÑA DE TELEPORTS
+local TPTab = Window:CreateTab("TP Jugadores", 4483345906)
+local SelectedPlayer = ""
+
+local function GetPlayerNames()
+    local names = {}
+    for _, p in pairs(game.Players:GetPlayers()) do
+        if p ~= game.Players.LocalPlayer then table.insert(names, p.Name) end
+    end
+    return names
+end
+
+local PlayerDropdown = TPTab:CreateDropdown({
+   Name = "Lista de Personas",
+   Options = GetPlayerNames(),
+   CurrentOption = "",
+   Callback = function(Option)
+      SelectedPlayer = (type(Option) == "table" and Option[1]) or Option
+   end,
+})
+
+TPTab:CreateButton({
+   Name = "Refrescar Lista",
+   Callback = function() PlayerDropdown:Refresh(GetPlayerNames()) end,
+})
+
+TPTab:CreateButton({
+   Name = "Teletransportarse",
+   Callback = function()
+      if SelectedPlayer ~= "" then
+          local target = game.Players:FindFirstChild(SelectedPlayer)
+          if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+              game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = target.Character.HumanoidRootPart.CFrame * CFrame.new(0, 3, 0)
+          end
+      end
+   end,
+})
+
